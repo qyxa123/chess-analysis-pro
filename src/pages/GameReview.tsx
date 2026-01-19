@@ -6,6 +6,9 @@ import GameControls from '../components/GameControls'
 import CoachPanel from '../components/CoachPanel'
 import MoveList from '../components/MoveList'
 import AccuracyDisplay from '../components/AccuracyDisplay'
+import EnginePanel from '../components/EnginePanel'
+import EvaluationGraph from '../components/EvaluationGraph'
+import MoveClassificationStats from '../components/MoveClassificationStats'
 import { analyzeGame } from '../services/engineService'
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts'
 
@@ -38,11 +41,17 @@ const GameReview: React.FC = () => {
 
   if (isAnalyzing) {
     return (
-      <div className="flex items-center justify-center min-h-96">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-lg text-gray-600">正在分析对局...</p>
-          <p className="text-sm text-gray-500 mt-2">使用 Stockfish 引擎深度分析中</p>
+      <div className="min-h-screen bg-gray-100 flex items-center justify-center">
+        <div className="bg-white rounded-lg shadow-lg p-8 max-w-md w-full mx-4">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-4 border-green-600 border-t-transparent mx-auto mb-6"></div>
+            <h3 className="text-xl font-semibold text-gray-900 mb-2">正在分析对局</h3>
+            <p className="text-gray-600 mb-4">使用 Stockfish 引擎深度分析中...</p>
+            <div className="bg-gray-100 rounded-full h-2 overflow-hidden">
+              <div className="bg-green-600 h-full rounded-full animate-pulse" style={{ width: '75%' }}></div>
+            </div>
+            <p className="text-sm text-gray-500 mt-2">预计还需要几秒钟</p>
+          </div>
         </div>
       </div>
     )
@@ -64,77 +73,69 @@ const GameReview: React.FC = () => {
 
   if (showOverview) {
     return (
-      <div className="space-y-6">
-        {/* 概览页面 */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-3xl font-bold text-gray-900">对局概览</h2>
-            <button
-              onClick={() => setShowOverview(false)}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
-            >
-              开始复盘 →
-            </button>
+      <div className="min-h-screen bg-gray-100">
+        {/* Chess.com 风格的概览页面 */}
+        <div className="bg-white border-b shadow-sm">
+          <div className="max-w-7xl mx-auto px-4 py-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">对局分析</h1>
+                <p className="text-gray-600 mt-1">深度分析报告 • {analysis.moves.length} 步</p>
+              </div>
+              <button
+                onClick={() => setShowOverview(false)}
+                className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold transition-colors shadow-md"
+              >
+                开始复盘 →
+              </button>
+            </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            {/* 准确度显示 */}
-            <div className="lg:col-span-2 xl:col-span-1">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* 准确度显示 - 占据更大空间 */}
+            <div className="lg:col-span-2">
               <AccuracyDisplay analysis={analysis} />
             </div>
 
-            {/* 走法分类统计 */}
-            <div className="bg-gray-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-4 text-gray-800">走法分类</h3>
-              <div className="space-y-2">
-                {Object.entries(moveStats).map(([type, count]) => (
-                  <div key={type} className="flex justify-between items-center">
-                    <div className="flex items-center">
-                      <span className={`w-3 h-3 rounded-full mr-2 ${getClassificationColor(type)}`}></span>
-                      <span className="text-sm capitalize">{getClassificationText(type)}</span>
-                    </div>
-                    <span className="font-semibold">{count}</span>
+            {/* 对局信息卡片 */}
+            <div>
+              <div className="bg-white rounded-lg shadow p-6">
+                <h3 className="text-lg font-semibold mb-4 text-gray-800 flex items-center">
+                  <span className="w-2 h-2 bg-blue-500 rounded-full mr-2"></span>
+                  对局信息
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">开局:</span>
+                    <span className="font-semibold text-blue-600">{analysis.openingName}</span>
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 对局信息 */}
-            <div className="bg-blue-50 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-4 text-gray-800">对局信息</h3>
-              <div className="space-y-3">
-                <div>
-                  <span className="text-gray-600">开局:</span>
-                  <span className="ml-2 font-semibold">{analysis.openingName}</span>
-                </div>
-                <div>
-                  <span className="text-gray-600">总步数:</span>
-                  <span className="ml-2 font-semibold">{analysis.moves.length}</span>
-                </div>
-                <div>
-                  <span className="text-gray-600">关键步:</span>
-                  <span className="ml-2 font-semibold">{analysis.keyMoves.length}</span>
-                </div>
-                <div>
-                  <span className="text-gray-600">理论步数:</span>
-                  <span className="ml-2 font-semibold">{analysis.lastBookMove || 0}</span>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">总步数:</span>
+                    <span className="font-semibold">{analysis.moves.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">关键步:</span>
+                    <span className="font-semibold text-orange-600">{analysis.keyMoves.length}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">理论步数:</span>
+                    <span className="font-semibold text-green-600">{analysis.lastBookMove || 0}</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* 走法分类统计 */}
+          <div className="mt-6">
+            <MoveClassificationStats analysis={analysis} />
+          </div>
+
           {/* 局势图表 */}
-          <div className="mt-6 bg-white border rounded-lg p-6">
-            <h3 className="text-lg font-semibold mb-4">局势变化图</h3>
-            <div className="h-64 flex items-center justify-center bg-gray-50 rounded">
-              <div className="text-center text-gray-500">
-                <svg className="w-16 h-16 mx-auto mb-2" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M3 3a1 1 0 000 2v8a2 2 0 002 2h2.586l-1.293 1.293a1 1 0 101.414 1.414L10 15.414l2.293 2.293a1 1 0 001.414-1.414L12.414 15H15a2 2 0 002-2V5a1 1 0 100-2H3zm11.707 4.707a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293a1 1 0 00-1.414 0l-2 2a1 1 0 101.414 1.414L8 10.414l1.293 1.293a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                </svg>
-                <p>局势图表将在这里显示</p>
-                <p className="text-sm">显示每一步的评估变化</p>
-              </div>
-            </div>
+          <div className="mt-6">
+            <EvaluationGraph />
           </div>
         </div>
       </div>
@@ -142,41 +143,55 @@ const GameReview: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* 返回概览按钮 */}
-      <div className="flex justify-between items-center">
-        <button
-          onClick={() => setShowOverview(true)}
-          className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-        >
-          ← 返回概览
-        </button>
-        <div className="flex items-center space-x-4">
-          <div className="text-sm text-gray-600">
-            关键步模式 - 点击"下一个关键步"跳转到重要位置
-          </div>
-          <div className="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded">
-            快捷键: ← → 上下步 | Shift+← → 关键步 | 空格 下一步
+    <div className="min-h-screen bg-gray-100">
+      {/* Chess.com 风格的分析界面顶部栏 */}
+      <div className="bg-white border-b shadow-sm">
+        <div className="max-w-full mx-auto px-4 py-3">
+          <div className="flex justify-between items-center">
+            <button
+              onClick={() => setShowOverview(true)}
+              className="flex items-center px-4 py-2 bg-gray-100 text-gray-700 rounded-md hover:bg-gray-200 transition-colors"
+            >
+              <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
+              </svg>
+              返回概览
+            </button>
+            
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-600 bg-blue-50 px-3 py-1 rounded-full">
+                关键步模式 - 快速跳转到重要位置
+              </div>
+              <div className="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+                快捷键: ← → 上下步 | Shift+← → 关键步 | 空格 下一步
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* 左侧：棋盘 (8列) */}
-        <div className="xl:col-span-8">
-          <ChessBoard />
-          <div className="mt-4">
-            <GameControls />
+      {/* 主分析区域 */}
+      <div className="max-w-full mx-auto px-4 py-4">
+        <div className="grid grid-cols-12 gap-4 h-full">
+          {/* 左侧：棋盘区域 (7列) */}
+          <div className="col-span-7">
+            <ChessBoard />
+            <div className="mt-4">
+              <GameControls />
+            </div>
           </div>
-        </div>
 
-        {/* 右侧：分析面板 (4列) */}
-        <div className="xl:col-span-4 space-y-6">
-          {/* 教练面板 */}
-          <CoachPanel />
-          
-          {/* 走法列表 */}
-          <MoveList />
+          {/* 右侧：分析面板 (5列) */}
+          <div className="col-span-5 space-y-4">
+            {/* 引擎分析面板 */}
+            <EnginePanel />
+            
+            {/* 教练面板 */}
+            <CoachPanel />
+            
+            {/* 走法列表 */}
+            <MoveList />
+          </div>
         </div>
       </div>
     </div>
@@ -184,18 +199,18 @@ const GameReview: React.FC = () => {
 
   function getClassificationColor(type: string): string {
     const colors: Record<string, string> = {
-      brilliant: 'bg-blue-600',
-      great: 'bg-green-600',
-      best: 'bg-green-500',
-      excellent: 'bg-green-400',
-      good: 'bg-green-300',
-      book: 'bg-gray-500',
-      inaccuracy: 'bg-yellow-500',
-      mistake: 'bg-orange-500',
-      miss: 'bg-red-400',
-      blunder: 'bg-red-600'
+      brilliant: '#1e40af',
+      great: '#059669',
+      best: '#10b981',
+      excellent: '#34d399',
+      good: '#6ee7b7',
+      book: '#9ca3af',
+      inaccuracy: '#fbbf24',
+      mistake: '#f59e0b',
+      miss: '#ef4444',
+      blunder: '#dc2626'
     }
-    return colors[type] || 'bg-gray-400'
+    return colors[type] || '#6b7280'
   }
 
   function getClassificationText(type: string): string {
